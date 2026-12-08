@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   CalendarIcon,
+  CheckIcon,
   ClockIcon,
   FolderIcon,
   ListIcon,
@@ -8,8 +9,11 @@ import {
   UsersIcon,
   WalletIcon,
 } from "@/components/icons";
+import { ProfessionalCard } from "@/components/ProfessionalCard";
+import { getFeaturedProfessionals } from "@/lib/directory";
 import { pageMetadata } from "@/lib/seo";
-import { salesContactHref, site } from "@/lib/site";
+import { requestInfoHref } from "@/lib/leads/fields";
+import { site } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "Software para clínicas y consultorios",
@@ -87,31 +91,26 @@ const PREVIEW_ROWS = [
   { hour: "12:00", slots: [null, null, { who: "Paciente E", what: "Valoración" }] },
 ];
 
-export default function ForClinicsPage() {
-  const salesHref = salesContactHref();
-  const salesIsExternal = salesHref.startsWith("mailto:");
+export default async function ForClinicsPage() {
+  const [previewProfessional] = await getFeaturedProfessionals(1);
+  const softwareHref = requestInfoHref({ interes: "software", origen: "para-clinicas" });
+  const profileHref = requestInfoHref({ interes: "perfil", origen: "para-clinicas" });
   return (
     <>
       <section className="section" style={{ paddingTop: 40 }}>
         <div className="container split">
           <div className="stack" style={{ gap: 20 }}>
             <p className="eyebrow">Wattalis para clínicas</p>
-            <h1>Gestiona tu consultorio desde un solo lugar</h1>
+            <h1>Haz visible tu consultorio en Wattalis</h1>
             <p className="lead">
-              Wattalis es una aplicación web para hospitales, clínicas y consultorios. Reúne la
-              agenda, el equipo, los pacientes, los servicios y la caja para que recepción,
-              administración y profesionales trabajen con la misma información.
+              Publica un perfil para que pacientes encuentren tu consultorio por especialidad y
+              ubicación. Además, organiza la agenda, el equipo, los servicios y la caja en una sola
+              aplicación.
             </p>
             <div className="cta-row">
-              {salesIsExternal ? (
-                <a className="btn btn-primary" href={salesHref}>
-                  Contactar a Wattalis
-                </a>
-              ) : (
-                <Link className="btn btn-primary" href={salesHref}>
-                  Contactar a Wattalis
-                </Link>
-              )}
+              <Link className="btn btn-primary" href={softwareHref}>
+                Contactar a Wattalis
+              </Link>
               {site.appUrl && (
                 <a className="btn btn-secondary" href={site.appUrl}>
                   Acceso al sistema
@@ -152,6 +151,47 @@ export default function ForClinicsPage() {
               Vista ilustrativa creada para este sitio, con datos ficticios.
             </figcaption>
           </figure>
+        </div>
+      </section>
+
+      <section className="section profile-promo" aria-labelledby="directorio-title">
+        <div className="container profile-promo-grid">
+          <div className="profile-promo-copy">
+            <p className="eyebrow">Directorio público Wattalis</p>
+            <h2 id="directorio-title">Que te encuentren por lo que haces y dónde atiendes</h2>
+            <p>
+              Los pacientes buscan especialistas por nombre, especialidad y ubicación. Tu perfil
+              reúne la información que necesitan para conocer tu consultorio y contactarlo.
+            </p>
+            <ul className="profile-promo-benefits">
+              <li>
+                <CheckIcon />
+                <span>Publica tus servicios, sedes y horarios de atención.</span>
+              </li>
+              <li>
+                <CheckIcon />
+                <span>Tú decides qué información mostrar y cuándo retirarla.</span>
+              </li>
+              <li>
+                <CheckIcon />
+                <span>Los datos de pacientes, citas y caja permanecen privados.</span>
+              </li>
+            </ul>
+            <div className="cta-row profile-promo-action">
+              <Link className="btn btn-secondary" href={profileHref}>
+                Quiero publicar mi perfil
+              </Link>
+            </div>
+          </div>
+          {previewProfessional && (
+            <figure className="profile-promo-preview">
+              <figcaption>Así se ve un perfil en el directorio</figcaption>
+              <ProfessionalCard professional={previewProfessional} headingLevel="h3" />
+              {previewProfessional.isDemo && (
+                <p className="profile-promo-caption">Ejemplo ilustrativo con datos ficticios.</p>
+              )}
+            </figure>
+          )}
         </div>
       </section>
 
@@ -201,24 +241,6 @@ export default function ForClinicsPage() {
         </div>
       </section>
 
-      <section className="section" style={{ paddingTop: 0 }} aria-labelledby="directorio-title">
-        <div className="container split">
-          <div className="stack">
-            <h2 id="directorio-title">Tu perfil en el directorio público</h2>
-            <p className="lead">
-              Los pacientes buscan especialistas en Wattalis por nombre, especialidad y ubicación.
-              Cada consultorio decide qué publicar: servicios, sedes, horario de atención y medios de
-              contacto.
-            </p>
-          </div>
-          <ul className="plain-list" style={{ fontSize: "1.0625rem" }}>
-            <li>La información de pacientes, citas y caja nunca se publica.</li>
-            <li>Un perfil aparece solo cuando la clínica aprueba sus datos.</li>
-            <li>Puedes retirar un perfil del directorio cuando lo decidas.</li>
-          </ul>
-        </div>
-      </section>
-
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="container">
           <div className="cta-panel">
@@ -227,15 +249,9 @@ export default function ForClinicsPage() {
               <p className="lead">Escríbenos y te contamos cómo empezar.</p>
             </div>
             <div className="cta-row">
-              {salesIsExternal ? (
-                <a className="btn btn-primary" href={salesHref}>
-                  Contactar a Wattalis
-                </a>
-              ) : (
-                <Link className="btn btn-primary" href={salesHref}>
-                  Contactar a Wattalis
-                </Link>
-              )}
+              <Link className="btn btn-primary" href={softwareHref}>
+                Contactar a Wattalis
+              </Link>
             </div>
           </div>
         </div>

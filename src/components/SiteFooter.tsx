@@ -46,6 +46,9 @@ export function SiteFooter() {
               <li>
                 <Link href="/planes">Planes y precios</Link>
               </li>
+              <li>
+                <Link href="/solicitar-informacion">Solicitar información</Link>
+              </li>
               {site.appUrl && (
                 <li>
                   <a href={site.appUrl}>Acceso al sistema</a>

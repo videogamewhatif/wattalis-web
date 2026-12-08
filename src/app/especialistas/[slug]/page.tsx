@@ -3,10 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AreaTag, DemoTag } from "@/components/AreaTag";
 import { Avatar } from "@/components/Avatar";
+import { CopyButton } from "@/components/CopyButton";
 import { LocationBlock } from "@/components/LocationBlock";
+import { OfficeGallery } from "@/components/OfficeGallery";
 import { ShareButton } from "@/components/ShareButton";
-import { ArrowLeftIcon, InfoIcon } from "@/components/icons";
+import { ArrowLeftIcon, ExternalIcon, InfoIcon } from "@/components/icons";
 import {
+  currentTime,
   getArea,
   getProfessional,
   getSpecialty,
@@ -15,7 +18,7 @@ import {
   type PublicProfessional,
   type PublicService,
 } from "@/lib/directory";
-import { formatDuration, formatMXN } from "@/lib/format";
+import { MODALITY_LABELS, PAYMENT_LABELS, SEP_LICENSE_LOOKUP_URL, formatDuration, formatMXN, listText } from "@/lib/format";
 import { pageMetadata } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 
@@ -62,8 +65,15 @@ export default async function ProfilePage({ params, searchParams }: Props) {
   const backHref = backHrefFrom((await searchParams).volver);
   const area = getArea(p.areaId);
   const multi = p.locations.length > 1;
-  const hasCredentials = Boolean(p.languages?.length || p.licenseNumber);
+  const hasCredentials = Boolean(p.languages?.length);
   const hasBackground = Boolean(p.education?.length || p.experience?.length);
+  const hasPractical = Boolean(
+    p.modalities?.length || p.paymentMethods?.length || p.issuesInvoice !== undefined || p.insurers?.length,
+  );
+  const now = currentTime();
+  const gallery = p.locations
+    .filter((l) => l.photos && l.photos.length > 0)
+    .map((l) => ({ locationName: l.name, photos: l.photos! }));
 
   return (
     <div className="container profile-page">
@@ -96,13 +106,31 @@ export default async function ProfilePage({ params, searchParams }: Props) {
             <Avatar professional={p} size={112} priority />
             <div className="profile-identity-text">
               <h1>{p.publicName}</h1>
+              <div className="profile-tags">
+                <AreaTag areaId={p.areaId} />
+                {p.licenseNumber && (
+                  <span className="profile-license">
+                    <strong>Cédula profesional{p.isDemo ? " (ficticia)" : ""}:</strong>{" "}
+                    {p.licenseNumber}
+                  </span>
+                )}
+              </div>
+              {p.licenseNumber && !p.isDemo && (
+                <p className="license-verify">
+                  <CopyButton text={p.licenseNumber} label="Copiar cédula" />
+                  <a href={SEP_LICENSE_LOOKUP_URL} target="_blank" rel="noopener noreferrer">
+                    Verificar en el registro de la SEP
+                    <ExternalIcon />
+                    <span className="sr-only"> (se abre en una pestaña nueva)</span>
+                  </a>
+                </p>
+              )}
               {(p.professionalTitle || specialtyNames(p).length > 0) && (
                 <p className="title">
                   {[p.professionalTitle, specialtyNames(p).join(", ")].filter(Boolean).join(" · ")}
                 </p>
               )}
               <div className="profile-tags">
-                <AreaTag areaId={p.areaId} />
                 {p.isDemo && <DemoTag />}
                 {p.photo?.illustrative && <span className="tag">Retrato ilustrativo</span>}
               </div>
@@ -123,6 +151,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
                 hours={p.officeHours}
                 demo={p.isDemo}
                 headingLevel="h3"
+                now={now}
               />
             ))}
             {p.isDemo && p.locations.some((l) => l.phone || l.email || l.street) && (
@@ -158,6 +187,57 @@ export default async function ProfilePage({ params, searchParams }: Props) {
                   contactarlo.
                 </p>
               )}
+            </section>
+          )}
+
+          {gallery.length > 0 && (
+            <section className="panel" aria-labelledby="fotos-title">
+              <h2 id="fotos-title">{multi ? "Conoce los consultorios" : "Conoce el consultorio"}</h2>
+              <OfficeGallery groups={gallery} />
+              {gallery.some((g) => g.photos.some((ph) => ph.illustrative)) && (
+                <p className="muted" style={{ fontSize: "0.875rem", marginTop: 16 }}>
+                  Imágenes ilustrativas de ejemplo; en perfiles reales, la clínica publica fotos de sus instalaciones.
+                </p>
+              )}
+            </section>
+          )}
+
+          {hasPractical && (
+            <section className="panel" aria-labelledby="visita-title">
+              <h2 id="visita-title">Antes de tu visita</h2>
+              <dl className="def-list">
+                {p.modalities && p.modalities.length > 0 && (
+                  <div>
+                    <dt>Modalidad</dt>
+                    <dd>{listText(p.modalities.map((m) => MODALITY_LABELS[m]))}</dd>
+                  </div>
+                )}
+                {p.paymentMethods && p.paymentMethods.length > 0 && (
+                  <div>
+                    <dt>Formas de pago</dt>
+                    <dd>{listText(p.paymentMethods.map((m) => PAYMENT_LABELS[m]))}</dd>
+                  </div>
+                )}
+                {p.issuesInvoice !== undefined && (
+                  <div>
+                    <dt>Factura</dt>
+                    <dd>{p.issuesInvoice ? "Emite factura (CFDI)" : "No emite factura"}</dd>
+                  </div>
+                )}
+                {p.insurers && p.insurers.length > 0 && (
+                  <div>
+                    <dt>Aseguradoras</dt>
+                    <dd>
+                      {p.insurers.join(", ")}
+                      {p.isDemo && <span className="muted"> (nombres ficticios)</span>}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              <p className="muted" style={{ fontSize: "0.875rem", marginTop: 16 }}>
+                {p.modalities?.includes("en-linea") && "Las consultas en línea se acuerdan directamente con el consultorio. "}
+                Información publicada por el consultorio; confírmala al contactarlo.
+              </p>
             </section>
           )}
 
@@ -204,18 +284,6 @@ export default async function ProfilePage({ params, searchParams }: Props) {
                     <dd>{p.languages.join(", ")}</dd>
                   </div>
                 )}
-                {p.licenseNumber && (
-                  <div>
-                    <dt>Cédula profesional{p.isDemo ? " (ficticia)" : ""}</dt>
-                    <dd>
-                      {p.licenseNumber}
-                      <span className="muted" style={{ display: "block", fontSize: "0.875rem" }}>
-                        Dato publicado voluntariamente. Puedes consultarlo en el Registro Nacional de
-                        Profesionistas de la SEP.
-                      </span>
-                    </dd>
-                  </div>
-                )}
               </dl>
             </section>
           )}
@@ -235,6 +303,10 @@ export default async function ProfilePage({ params, searchParams }: Props) {
               .
             </p>
           )}
+
+          <p className="report-link">
+            <Link href={`/especialistas/${p.slug}/reportar`}>¿Algo no está bien en este perfil? Avísanos</Link>
+          </p>
         </div>
       </div>
 

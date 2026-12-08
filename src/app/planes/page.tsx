@@ -5,7 +5,8 @@ import { type PlanOffer, PlansExplorer } from "@/components/plans/PlansExplorer"
 import { appPricingHref, checkoutHref, getPlansCatalog } from "@/lib/plans";
 import { annualDiscountLabel, percent, planHighlights, quotePlan } from "@/lib/plans/pricing";
 import { pageMetadata } from "@/lib/seo";
-import { salesContactHref, site } from "@/lib/site";
+import { requestInfoHref } from "@/lib/leads/fields";
+import { site } from "@/lib/site";
 import "./planes.css";
 
 export const metadata = pageMetadata({
@@ -37,8 +38,8 @@ const MANAGE = [
 
 export default async function PlansPage() {
   const { catalog, source } = await getPlansCatalog();
-  const sales = salesContactHref();
-  const salesExternal = sales.startsWith("mailto:");
+  const corporateHref = requestInfoHref({ interes: "corporativo", origen: "planes" });
+  const contactHref = requestInfoHref({ interes: "plan", origen: "planes" });
   const discount = annualDiscountLabel(catalog);
   const { settings } = catalog;
 
@@ -46,6 +47,7 @@ export default async function PlansPage() {
     const month = checkoutHref(plan.code, "month");
     const year = checkoutHref(plan.code, "year");
     const canBuy = !plan.is_custom_pricing && month && year;
+    const ask = requestInfoHref({ interes: "plan", plan: plan.code, origen: "planes" });
     return {
       code: plan.code,
       name: plan.name,
@@ -54,8 +56,8 @@ export default async function PlansPage() {
       customPricing: plan.is_custom_pricing,
       quotes: { month: quotePlan(plan, "month", settings), year: quotePlan(plan, "year", settings) },
       highlights: planHighlights(catalog, plan, i > 0 ? catalog.plans[i - 1] : null),
-      hrefs: canBuy ? { month, year } : plan.is_custom_pricing ? { month: "#corporativo", year: "#corporativo" } : { month: sales, year: sales },
-      external: Boolean(canBuy) || (!plan.is_custom_pricing && salesExternal),
+      hrefs: canBuy ? { month, year } : plan.is_custom_pricing ? { month: "#corporativo", year: "#corporativo" } : { month: ask, year: ask },
+      external: Boolean(canBuy),
       ctaLabel: plan.is_custom_pricing ? "Hablar con ventas" : canBuy ? `Elegir ${plan.name}` : "Solicitar información",
     };
   });
@@ -98,7 +100,9 @@ export default async function PlansPage() {
             {source === "fallback" ? " Se muestran los valores iniciales porque la aplicación no respondió." : ""}
           </p>
           {!site.appUrl ? (
-            <p className="notice notice-info plans-config-note">La contratación en línea se habilitará cuando se configure la dirección de la aplicación. Mientras tanto, escríbenos para contratar.</p>
+            <p className="notice notice-info plans-config-note">
+              La contratación en línea se habilitará cuando se configure la dirección de la aplicación. Mientras tanto, <Link href={contactHref}>déjanos tus datos</Link> y te ayudamos a contratar.
+            </p>
           ) : null}
         </div>
       </section>
@@ -206,15 +210,9 @@ export default async function PlansPage() {
                 </p>
               </div>
               <div className="cta-row">
-                {salesExternal ? (
-                  <a className="btn btn-on-dark" href={sales}>
-                    Hablar con ventas
-                  </a>
-                ) : (
-                  <Link className="btn btn-on-dark" href={sales}>
-                    Hablar con ventas
-                  </Link>
-                )}
+                <Link className="btn btn-on-dark" href={corporateHref}>
+                  Hablar con ventas
+                </Link>
               </div>
             </div>
           </div>
@@ -244,12 +242,8 @@ export default async function PlansPage() {
                 Elegir mi plan
                 <ArrowRightIcon />
               </a>
-            ) : salesExternal ? (
-              <a className="btn btn-primary" href={sales}>
-                Contactar a Wattalis
-              </a>
             ) : (
-              <Link className="btn btn-primary" href={sales}>
+              <Link className="btn btn-primary" href={contactHref}>
                 Contactar a Wattalis
               </Link>
             )}

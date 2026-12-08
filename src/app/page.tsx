@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { GuidanceBand } from "@/components/guidance/GuidanceBand";
 import { ProfessionalCard } from "@/components/ProfessionalCard";
 import { SearchForm } from "@/components/SearchForm";
 import { ArrowRightIcon, CalendarIcon, UsersIcon, ListIcon, WalletIcon } from "@/components/icons";
@@ -10,6 +11,9 @@ import {
   getPublishedCatalog,
   getSuggestionCatalog,
 } from "@/lib/directory";
+import { orienterMode } from "@/lib/guidance/orient";
+import { rateLimitConfig } from "@/lib/guidance/rate-limit";
+import { requestInfoHref } from "@/lib/leads/fields";
 import { pageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
 
@@ -108,6 +112,7 @@ export default async function HomePage() {
       {featured.length > 0 && (
         <section className="section" style={{ paddingTop: 0 }} aria-labelledby="perfiles-title">
           <div className="container">
+            <GuidanceBand mode={orienterMode()} limit={rateLimitConfig().limit} />
             <div className="section-head">
               <h2 id="perfiles-title">{showDemoLabel ? "Perfiles de ejemplo" : "Perfiles para explorar"}</h2>
               <p className="lead">
@@ -148,6 +153,9 @@ export default async function HomePage() {
                   <Link className="btn btn-on-dark" href="/para-clinicas">
                     Conocer Wattalis
                     <ArrowRightIcon />
+                  </Link>
+                  <Link className="btn btn-outline-on-dark" href={requestInfoHref({ interes: "software", origen: "portada" })}>
+                    Solicitar información
                   </Link>
                 </div>
               </div>

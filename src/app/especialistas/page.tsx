@@ -12,6 +12,7 @@ import {
   InfoIcon,
 } from "@/components/icons";
 import {
+  FEATURE_FILTERS,
   getArea,
   getSpecialty,
   getSuggestionCatalog,
@@ -78,8 +79,10 @@ export default async function DirectoryPage({ searchParams }: Props) {
       href: href({ especialidad: undefined }),
     });
   if (query.ciudad) chips.push({ label: `Ciudad: ${cityLabel(query.ciudad)}`, href: href({ ciudad: undefined }) });
+  if (query.cerca) chips.push({ label: "Cerca de ti", href: href({ cerca: undefined }) });
+  for (const f of FEATURE_FILTERS) if (query[f.key]) chips.push({ label: f.label, href: href({ [f.key]: undefined }) });
 
-  const filterCount = [query.area, query.especialidad, query.ciudad].filter(Boolean).length;
+  const filterCount = [query.area, query.especialidad, query.ciudad, ...FEATURE_FILTERS.map((f) => query[f.key])].filter(Boolean).length;
   const hasDemo = result.items.some((p) => p.isDemo);
 
   return (
@@ -96,7 +99,9 @@ export default async function DirectoryPage({ searchParams }: Props) {
             area: query.area,
             especialidad: query.especialidad,
             ciudad: query.ciudad,
+            ...Object.fromEntries(FEATURE_FILTERS.map((f) => [f.key, query[f.key] ? "1" : undefined])),
             orden: query.orden === "alfabetico" ? "alfabetico" : undefined,
+            cerca: query.cerca,
           }}
           label="Buscar en el directorio"
         />
@@ -126,20 +131,23 @@ export default async function DirectoryPage({ searchParams }: Props) {
                 : `${result.total} ${result.total === 1 ? "especialista" : "especialistas"}`}
             </h2>
             {result.total > 1 &&
-              (textual ? (
+              (textual || query.cerca ? (
                 <form className="sort-form" action="/especialistas" method="get">
                   <label htmlFor="orden">Orden</label>
-                  {(["q", "ubicacion", "area", "especialidad", "ciudad"] as const).map((k) =>
+                  {(["q", "ubicacion", "area", "especialidad", "ciudad", "cerca"] as const).map((k) =>
                     query[k] ? <input key={k} type="hidden" name={k} value={query[k]} /> : null,
                   )}
+                  {FEATURE_FILTERS.map((f) => (query[f.key] ? <input key={f.key} type="hidden" name={f.key} value="1" /> : null))}
                   <SortSelect
                     key={query.orden}
                     value={query.orden}
                     options={[
-                      { value: "relevancia", label: "Mayor coincidencia" },
+                      ...(query.cerca ? [{ value: "distancia", label: "Más cercano" }] : []),
+                      ...(textual ? [{ value: "relevancia", label: "Mayor coincidencia" }] : []),
                       { value: "alfabetico", label: "Alfabético (A–Z)" },
                     ]}
                     hrefFor={{
+                      distancia: href({ orden: "distancia" }),
                       relevancia: href({ orden: "relevancia" }),
                       alfabetico: href({ orden: "alfabetico" }),
                     }}
@@ -188,7 +196,13 @@ export default async function DirectoryPage({ searchParams }: Props) {
             <>
               <ul className="result-list">
                 {result.items.map((p) => (
-                  <ResultItem key={p.id} professional={p} returnTo={current} />
+                  <ResultItem
+                    key={p.id}
+                    professional={p}
+                    returnTo={current}
+                    distanceKm={result.details[p.id]?.distanceKm ?? null}
+                    openNow={result.details[p.id]?.openNow ?? false}
+                  />
                 ))}
               </ul>
               <Pagination result={result} href={href} />
@@ -237,6 +251,21 @@ function FilterPanel({ query, result, href }: { query: DirectoryQuery; result: S
         selected={query.ciudad}
         hrefFor={(value) => (value === query.ciudad ? href({ ciudad: undefined }) : href({ ciudad: value }))}
       />
+      <FilterGroup
+        title="Consultorio"
+        options={result.facets.features}
+        selected={FEATURE_FILTERS.filter((f) => query[f.key]).map((f) => f.key)}
+        hrefFor={(value) => {
+          const key = value as (typeof FEATURE_FILTERS)[number]["key"];
+          return href({ [key]: query[key] ? undefined : true });
+        }}
+      />
+      {query.abierto && (
+        <p className="muted" style={{ fontSize: "0.8125rem" }}>
+          «Abierto ahora» usa el horario de atención publicado (hora del centro de México); no indica
+          disponibilidad de citas.
+        </p>
+      )}
     </div>
   );
 }
@@ -249,7 +278,8 @@ function FilterGroup({
 }: {
   title: string;
   options: FacetOption[];
-  selected?: string;
+  /** Valor elegido, o varios en grupos de selección múltiple. */
+  selected?: string | string[];
   hrefFor: (value: string) => string;
 }) {
   if (options.length === 0) return null;
@@ -258,7 +288,7 @@ function FilterGroup({
       <h2>{title}</h2>
       <ul className="filter-options">
         {options.map((o) => {
-          const active = o.value === selected;
+          const active = Array.isArray(selected) ? selected.includes(o.value) : o.value === selected;
           return (
             <li key={o.value}>
               <Link
@@ -282,7 +312,7 @@ function FilterGroup({
 }
 
 function EmptyState({ query, href }: { query: DirectoryQuery; href: HrefFn }) {
-  const hasFilters = Boolean(query.area || query.especialidad || query.ciudad);
+  const hasFilters = Boolean(query.area || query.especialidad || query.ciudad || FEATURE_FILTERS.some((f) => query[f.key]));
   return (
     <div className="empty-state">
       <h3>No encontramos especialistas con esos criterios</h3>
@@ -300,7 +330,12 @@ function EmptyState({ query, href }: { query: DirectoryQuery; href: HrefFn }) {
         {hasFilters && (
           <Link
             className="btn btn-secondary btn-sm"
-            href={href({ area: undefined, especialidad: undefined, ciudad: undefined })}
+            href={href({
+              area: undefined,
+              especialidad: undefined,
+              ciudad: undefined,
+              ...Object.fromEntries(FEATURE_FILTERS.map((f) => [f.key, undefined])),
+            })}
           >
             Quitar filtros
           </Link>

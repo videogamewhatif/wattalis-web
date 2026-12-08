@@ -58,15 +58,6 @@ export const site = {
   ].filter((s): s is SocialLink => Boolean(s.url)),
 };
 
-/** Destino del botón «Contactar a Wattalis». */
-export function salesContactHref(): string {
-  if (site.contact.salesEmail) {
-    const subject = encodeURIComponent("Información sobre Wattalis para mi consultorio");
-    return `mailto:${site.contact.salesEmail}?subject=${subject}`;
-  }
-  return "/contacto";
-}
-
 export function absoluteUrl(path: string): string {
   return `${site.url}${path.startsWith("/") ? path : `/${path}`}`;
 }

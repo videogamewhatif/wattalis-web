@@ -50,9 +50,11 @@ publicados y 1 en borrador).
 | `/`                      | Inicio institucional y buscador                           |
 | `/especialistas`         | Directorio con búsqueda, filtros, orden y paginación      |
 | `/especialistas/[slug]`  | Perfil público (404 si no existe o no está publicado)     |
+| `/especialistas/[slug]/reportar` | Reportar información incorrecta de un perfil (sin indexar) |
 | `/especialidades`        | Áreas y especialidades con perfiles publicados            |
 | `/especialidades/[slug]` | Especialidad con acceso a sus resultados                  |
 | `/para-clinicas`         | Página comercial del software de gestión                  |
+| `/solicitar-informacion` | Formulario para clínicas: publicar perfil, conocer el software o contratar un plan |
 | `/planes`                | Planes y precios: selector mensual/anual, comparativa, contratación, gestión de la suscripción, Corporativo y preguntas frecuentes |
 | `/nosotros`              | Presentación de Wattalis                                  |
 | `/contacto`              | Canales institucionales configurados                      |
@@ -75,6 +77,8 @@ src/lib/directory/          Directorio público
   provider.ts               Contrato que debe cumplir cualquier fuente de datos
   providers/demo*.ts        Proveedor local y datos ficticios
   index.ts                  Interfaz única de lectura que consumen páginas y componentes
+src/lib/leads/              Formulario «Solicita información»: campos, validación y entrega
+src/lib/guidance/           Orientación con IA: señales de alarma, Claude, cercanía y límite
 src/lib/site.ts             Configuración institucional (variables de entorno)
 src/lib/seo.ts              Política de indexación y metadatos
 src/lib/format.ts           Formatos es-MX: MXN, duración, horario, dirección
@@ -95,7 +99,13 @@ una variable vuelve a ejecutar `npm run build`.
 | `NEXT_PUBLIC_WATTALIS_APP_URL`  | URL de la aplicación privada. Sin ella se omite «Acceso al sistema» en el encabezado, el menú móvil, el pie, `/para-clinicas` y `/contacto`, y `/planes` muestra los precios iniciales ilustrativos sin contratación en línea. Con ella, `/planes` lee los precios vigentes de `GET <app>/api/billing/catalog` (cada 60 s) y «Elegir plan» abre la contratación en la aplicación |
 | `WATTALIS_ALLOW_INDEXING`       | `true` para permitir indexación. Vacío = `robots.txt` bloquea todo y cada página lleva `noindex` |
 | `WATTALIS_DATA_SOURCE`          | Fuente del directorio. Hoy solo `demo`                              |
-| `WATTALIS_SALES_EMAIL` / `_PHONE` | Canal comercial. El botón «Contactar a Wattalis» abre el correo; sin correo lleva a `/contacto` |
+| `WATTALIS_SALES_EMAIL` / `_PHONE` | Canal comercial visible en `/contacto` y `/solicitar-informacion`; el correo es el destinatario por defecto del formulario |
+| `RESEND_API_KEY`, `WATTALIS_LEADS_FROM`, `WATTALIS_LEADS_TO` | Entrega por correo del formulario «Solicita información» (ver «Formulario para clínicas») |
+| `WATTALIS_MEDIA_URL` | Origen https de las fotos de perfiles y consultorios cuando las sirve otro dominio |
+| `WATTALIS_REPORTS_TO` | Destinatarios de los reportes de información incorrecta. Por defecto, los del formulario para clínicas |
+| `ANTHROPIC_API_KEY`, `WATTALIS_AI_MODEL` | Orientación con IA de la portada (ver «Orientación con IA») |
+| `WATTALIS_GUIDANCE_LIMIT`, `WATTALIS_GUIDANCE_WINDOW_MINUTES` | Consultas de orientación por persona y ventana (por defecto 5 cada 60 minutos) |
+| `UPSTASH_REDIS_REST_URL` / `_TOKEN` (o `KV_REST_API_URL` / `_TOKEN`) | Límite de consultas compartido entre servidores. Sin ellas se cuenta en memoria |
 | `WATTALIS_CONTACT_EMAIL` / `_PHONE` | Contacto institucional general en `/contacto`                  |
 | `WATTALIS_SOCIAL_FACEBOOK` / `_INSTAGRAM` / `_LINKEDIN` | Redes en el pie y en `/contacto`. Se muestran solo si existen |
 
@@ -139,9 +149,86 @@ muestran las que tienen al menos un perfil publicado.
   empates se resuelven por apellido y luego por identificador.
 - El formulario funciona sin JavaScript (GET); con JavaScript añade
   sugerencias navegables con teclado.
+- **Cerca de mí:** el botón «Buscar cerca de mí» usa la ubicación del
+  dispositivo y añade `cerca=lat,lng` redondeado a dos decimales (~1 km).
+  Ordena por distancia en línea recta a la sede más cercana (orden
+  `distancia`) y muestra «A 2.3 km» en cada resultado. Los perfiles sin
+  coordenadas van al final.
+- **Filtros del consultorio** (`abierto`, `enlinea`, `factura`, `accesible`
+  con valor `1`): abierto ahora según el horario de atención en la hora del
+  centro de México (no es disponibilidad de citas), atiende en línea, emite
+  factura y acceso para silla de ruedas.
 - Desde un perfil, «Volver a los resultados» restaura la búsqueda de origen
   (parámetro `volver`, saneado en el servidor). Si se entra directo, lleva al
   directorio general.
+
+## Formulario para clínicas
+
+`/solicitar-informacion` recoge los datos de clínicas y profesionales
+interesados. Todos los botones comerciales llevan aquí («Contactar a
+Wattalis», «Quiero publicar mi perfil», «Hablar con ventas», etc.) con el
+interés ya marcado mediante la URL:
+`/solicitar-informacion?interes=plan&plan=profesional&origen=planes`
+(`interes`: `perfil`, `software`, `plan` o `corporativo`).
+
+- Campos obligatorios: nombre, correo, teléfono o WhatsApp, clínica, ciudad,
+  interés y aceptación del aviso de privacidad. Opcionales: área, tamaño del
+  equipo, plan y mensaje.
+- Se valida en el servidor (`src/lib/leads/validate.ts`) con mensajes en
+  español. Funciona sin JavaScript; con JavaScript conserva lo escrito y lleva
+  el foco al resumen de errores.
+- Antispam sin captcha: una casilla trampa invisible y un tiempo mínimo de
+  llenado (2 s). A los robots se les muestra éxito sin entregar nada.
+- Entrega (`src/lib/leads/deliver.ts`):
+  - **Correo vía Resend** con `RESEND_API_KEY` + `WATTALIS_LEADS_FROM` +
+    destinatario (`WATTALIS_LEADS_TO` o `WATTALIS_SALES_EMAIL`). El correo
+    llega en texto plano y «Responder» le escribe directamente a la persona.
+  - Sin configuración, en `npm run dev` la solicitud se imprime en la
+    terminal; en producción el botón queda deshabilitado y la página avisa
+    que el envío no está habilitado.
+- Las solicitudes no se guardan en el sitio: el correo es el único registro.
+  En los registros del servidor no se escriben datos personales.
+- Para activarlo: crea una cuenta en Resend, verifica el dominio de Wattalis,
+  genera una clave de API y define las tres variables en el hosting.
+
+## Orientación con IA
+
+El bloque «¿No sabes con qué especialista acudir?» de la portada recibe una
+descripción libre (hasta 500 caracteres) y una ubicación (colonia o ciudad
+escrita, o la ubicación del dispositivo), y responde con:
+
+1. una orientación breve generada con Claude (sin diagnóstico, medicamentos
+   ni tratamientos);
+2. la especialidad sugerida, elegida solo del catálogo de `catalog.ts`;
+3. hasta 3 especialistas publicados de esa especialidad cerca de la ubicación
+   y el enlace al directorio ya filtrado.
+
+Código en `src/lib/guidance/` y `src/components/guidance/`.
+
+- **Urgencias:** si el texto contiene señales de alarma (`red-flags.ts`, sin
+  IA) o la IA clasifica el caso como emergencia o crisis, no se muestran
+  perfiles: se muestra el 911 o la Línea de la Vida (800 911 2000).
+- **Salida estructurada:** la IA responde un objeto validado con Zod
+  (`orientacion`, `especialidad`, `urgencia`, `es_consulta_de_salud`); el
+  sitio vuelve a validar la especialidad contra el catálogo. Esfuerzo bajo,
+  máximo 4,000 tokens, 25 s de espera y respaldo automático del servidor si
+  el modelo declina (en los modelos que lo admiten).
+- **Cercanía:** con la ubicación del dispositivo se ordena por distancia en
+  línea recta a la sede más cercana (requiere `latitude`/`longitude` en las
+  sedes; las coordenadas no se envían al navegador). Con texto se usa la misma
+  búsqueda por ubicación del directorio; si no hay resultados en la zona, se
+  muestran los de la especialidad en otras zonas.
+- **Privacidad:** se pide consentimiento expreso; la descripción y la
+  ubicación no se guardan ni se escriben en registros. Las coordenadas se
+  redondean a ~100 m. El aviso de privacidad debe mencionar el tratamiento
+  con IA (proveedor: Anthropic).
+- **Límite:** 5 consultas por hora por persona (configurable). La persona se
+  identifica por un hash de su IP. En Vercel usa Upstash Redis para que el
+  límite sea real; sin él se cuenta en memoria de cada instancia.
+- **Sin clave:** en `npm run dev` las respuestas se simulan por palabras clave
+  (se indica en pantalla); en producción el botón queda deshabilitado.
+- **Modelo:** `WATTALIS_AI_MODEL` (por defecto `claude-opus-5-5`). Para
+  reducir costo, `claude-haiku-5-5`.
 
 ## Sustituir la fuente de datos
 
@@ -196,13 +283,36 @@ Reglas del contrato:
 
 | Entidad | Campos publicables |
 | ------- | ------------------ |
-| Profesional | slug, nombre público, título profesional declarado, área, especialidades, resumen, biografía, trayectoria, formación, idiomas, cédula profesional (voluntaria), fotografía y su texto alternativo |
-| Sede | nombre, calle y número, colonia, municipio o alcaldía, ciudad, estado, código postal, referencia de ubicación, teléfono público, correo público autorizado |
+| Profesional | slug, nombre público, título profesional declarado, área, especialidades, resumen, biografía, trayectoria, formación, idiomas, cédula profesional (voluntaria), fotografía y su texto alternativo, modalidades (presencial / en línea), formas de pago, si emite factura, aseguradoras |
+| Sede | nombre, calle y número, colonia, municipio o alcaldía, ciudad, estado, código postal, referencia de ubicación, teléfono público, correo público autorizado, coordenadas (solo para ordenar por cercanía; no se muestran), acceso para silla de ruedas, estacionamiento, fotos de las instalaciones (con texto alternativo y pie de foto opcional) |
 | Servicio | nombre, descripción breve, duración, precio en MXN, sedes donde aplica |
 | Horario | días y horas de atención por sede |
 
 Cada campo opcional que no se apruebe simplemente no se muestra. Publicar una
-cédula no activa ningún distintivo. El sitio no muestra «Verificado»,
+cédula no activa ningún distintivo; en perfiles reales se ofrece copiarla y
+un enlace a la consulta pública del Registro Nacional de Profesionistas (SEP).
+
+### Fotos del consultorio
+
+Cada sede puede tener fotos de sus instalaciones (`PublicLocation.photos`).
+El perfil las muestra en «Conoce el consultorio» (o «los consultorios» si hay
+varias sedes) con un visor ampliado navegable con teclado. Las fotos las sube
+la clínica en la aplicación de gestión; este sitio solo las muestra.
+
+- Deben ser de las instalaciones, sin pacientes ni personas identificables
+  que no hayan dado su consentimiento.
+- Si se sirven desde otro dominio, define `WATTALIS_MEDIA_URL` (solo https)
+  para que Next.js las optimice; cualquier otro dominio se rechaza.
+- Recomendado: hasta 8 fotos por sede, horizontales (4:3), de al menos
+  1200 px de ancho.
+
+### Reportes de información incorrecta
+
+Cada perfil enlaza a `/especialistas/[slug]/reportar`: motivo, comentario
+opcional y correo opcional. El reporte llega por correo (mismo envío que el
+formulario para clínicas, `src/lib/mail.ts`) con el nombre y el enlace del
+perfil. Antispam con casilla trampa y tiempo mínimo, y máximo 5 reportes por
+hora por persona. No se guarda en el sitio. El sitio no muestra «Verificado»,
 calificaciones, testimonios ni reconocimientos.
 
 ### Retirar un perfil
@@ -240,9 +350,10 @@ al sitemap. **La publicación comercial requiere incorporar ambos textos.**
 
 - Logotipo tipográfico provisional (`src/components/Logo.tsx`): «Wattalis» con
   punto ámbar. Sustitúyelo cuando exista el logotipo oficial.
-- La ilustración de portada (`public/ilustraciones/consultorio.svg`) y los
-  retratos de `public/ilustraciones/perfiles/` son SVG creados para este
-  proyecto. Los retratos se identifican como ilustrativos en la interfaz.
+- La ilustración de portada (`public/ilustraciones/consultorio.svg`), los
+  retratos de `public/ilustraciones/perfiles/` y las fotos de ejemplo de
+  consultorios de `public/ilustraciones/consultorios/` son SVG creados para
+  este proyecto. Los retratos se identifican como ilustrativos en la interfaz.
   Para usar una fotografía real en la portada, colócala en `public/`, conserva
   `width`/`height` en `src/app/page.tsx` y verifica que su licencia lo permita.
 - Colores: variables CSS en `:root` de `src/app/globals.css`. Tipografía:
@@ -263,6 +374,12 @@ al sitemap. **La publicación comercial requiere incorporar ambos textos.**
 - [ ] Textos aprobados de aviso de privacidad y términos.
 - [ ] URL de la aplicación privada (`NEXT_PUBLIC_WATTALIS_APP_URL`).
 - [ ] Canal comercial y contacto institucional.
+- [ ] Cuenta de Resend con dominio verificado y variables del formulario
+      (`RESEND_API_KEY`, `WATTALIS_LEADS_FROM`, `WATTALIS_LEADS_TO`).
+- [ ] Orientación con IA: `ANTHROPIC_API_KEY`, elegir `WATTALIS_AI_MODEL`,
+      Upstash Redis para el límite y mención del tratamiento con IA en el
+      aviso de privacidad. Validar con Wattalis los textos de urgencia y el
+      número de la Línea de la Vida.
 - [ ] Fuente pública autorizada del directorio y su proveedor.
 - [ ] Logotipo oficial y, si se desea, fotografía de portada con licencia.
 - [ ] Validar con Wattalis los textos de `/para-clinicas` y `/nosotros`

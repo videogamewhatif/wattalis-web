@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" width="960" height="720" role="img" aria-labelledby="t d">
+  <title id="t">Ilustración de un consultorio dental</title>
+  <desc id="d">Consultorio dental con sillón reclinable, lámpara articulada, mueble con instrumental y ventana.</desc>
+  <defs><clipPath id="c"><rect width="960" height="720" rx="28"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect width="960" height="720" fill="#eef4f7"/>
+    <rect y="520" width="960" height="200" fill="#d6dde0"/>
+    <rect y="516" width="960" height="8" fill="#c2ccd0"/>
+    <!-- Ventana -->
+    <rect x="620" y="90" width="260" height="220" rx="12" fill="#fbfaf7"/>
+    <rect x="634" y="104" width="232" height="192" rx="6" fill="#d3eaea"/>
+    <path d="M634 240c50-30 100-36 150-14s60 6 82-10v80H634z" fill="#a9d4d5"/>
+    <!-- Lámpara articulada -->
+    <rect x="300" y="0" width="12" height="90" fill="#3d4a4e"/>
+    <path d="M306 90l90 70" stroke="#3d4a4e" stroke-width="12" stroke-linecap="round"/>
+    <ellipse cx="410" cy="172" rx="46" ry="22" fill="#175359"/>
+    <ellipse cx="410" cy="180" rx="30" ry="10" fill="#fff8e8"/>
+    <!-- Sillón -->
+    <path d="M190 430c0-20 16-36 36-36h300c40 0 60 20 90 56l20 24H226c-20 0-36-16-36-36z" fill="#0284c7"/>
+    <path d="M200 400l-40-130c-6-20 8-40 30-40h10c16 0 30 10 34 26l40 144z" fill="#0284c7"/>
+    <rect x="150" y="214" width="80" height="34" rx="14" fill="#38bdf8"/>
+    <rect x="330" y="474" width="60" height="50" fill="#3d4a4e"/>
+    <ellipse cx="360" cy="526" rx="110" ry="14" fill="#3d4a4e"/>
+    <!-- Mueble con instrumental -->
+    <rect x="690" y="380" width="200" height="140" rx="10" fill="#fbfaf7"/>
+    <rect x="700" y="396" width="180" height="50" rx="6" fill="#e2e8eb"/>
+    <rect x="700" y="456" width="180" height="50" rx="6" fill="#e2e8eb"/>
+    <rect x="770" y="416" width="40" height="8" rx="4" fill="#94a3b8"/>
+    <rect x="770" y="476" width="40" height="8" rx="4" fill="#94a3b8"/>
+    <rect x="700" y="356" width="180" height="24" rx="6" fill="#cbd5db"/>
+    <rect x="720" y="340" width="8" height="20" rx="3" fill="#64748b"/>
+    <rect x="740" y="336" width="8" height="24" rx="3" fill="#64748b"/>
+    <rect x="760" y="342" width="8" height="18" rx="3" fill="#64748b"/>
+    <!-- Diente decorativo -->
+    <path d="M110 110c20-16 50-16 60 0 10-16 40-16 60 0 16 14 10 50-6 70l-14 60c-4 14-20 14-24 0l-6-30c-2-8-18-8-20 0l-6 30c-4 14-20 14-24 0l-14-60c-16-20-22-56-6-70z" fill="#fbfaf7" stroke="#0284c7" stroke-width="6"/>
+  </g>
+</svg>

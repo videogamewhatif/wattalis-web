@@ -1,0 +1,128 @@
+/* ---------- Fotos del consultorio ---------- */
+
+.gallery-group + .gallery-group {
+  margin-top: 20px;
+}
+
+.gallery-grid {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+}
+
+.gallery-thumb {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--sunken);
+  aspect-ratio: 4 / 3;
+}
+
+.gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s ease;
+}
+
+.gallery-thumb:hover img {
+  transform: scale(1.03);
+}
+
+.gallery-thumb:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.gallery-caption {
+  margin-top: 6px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+/* Visor */
+
+.gallery-dialog {
+  width: min(960px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.gallery-dialog::backdrop {
+  background: rgb(19 58 62 / 0.8);
+}
+
+.gallery-figure {
+  margin: 0;
+}
+
+.gallery-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - 160px);
+  object-fit: contain;
+  background: var(--sunken);
+}
+
+.gallery-figure figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 150px 14px 18px;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.gallery-note,
+.gallery-count {
+  color: var(--muted);
+}
+
+.gallery-count {
+  flex: none;
+}
+
+.gallery-controls {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  display: flex;
+  gap: 4px;
+}
+
+.gallery-controls button {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.gallery-controls button:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.gallery-controls svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 640px) {
+  .gallery-figure figcaption {
+    flex-direction: column;
+    padding-right: 18px;
+    padding-bottom: 56px;
+  }
+}

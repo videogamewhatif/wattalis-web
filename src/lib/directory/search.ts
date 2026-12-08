@@ -1,10 +1,21 @@
 import { AREAS, LOCATION_ALIASES, getArea, getSpecialty } from "./catalog";
+import { nearToCoordinates, nearestLocation, parseNear } from "./geo";
+import { isOpenNow } from "./hours";
 import { matchToken, normalizeText, slugify, tokenize } from "./normalize";
 import type { AreaId, PublicLocation, PublicProfessional } from "./types";
 
 export const PAGE_SIZE = 6;
 
-export type SortOrder = "relevancia" | "alfabetico";
+export type SortOrder = "relevancia" | "alfabetico" | "distancia";
+
+/** Filtros de sí/no sobre el consultorio. */
+export const FEATURE_FILTERS = [
+  { key: "abierto", label: "Abierto ahora" },
+  { key: "enlinea", label: "Atiende en línea" },
+  { key: "factura", label: "Emite factura" },
+  { key: "accesible", label: "Accesible en silla de ruedas" },
+] as const;
+export type FeatureKey = (typeof FEATURE_FILTERS)[number]["key"];
 
 /** Estado completo de una búsqueda. Se representa íntegro en la URL. */
 export interface DirectoryQuery {
@@ -13,8 +24,25 @@ export interface DirectoryQuery {
   area?: AreaId;
   especialidad?: string;
   ciudad?: string;
+  /** «Cerca de mí»: coordenadas redondeadas, «lat,lng». */
+  cerca?: string;
+  abierto?: boolean;
+  enlinea?: boolean;
+  factura?: boolean;
+  accesible?: boolean;
   orden: SortOrder;
   pagina: number;
+}
+
+function defaultOrder(q: { q: string; ubicacion: string; cerca?: string }): SortOrder {
+  return q.cerca ? "distancia" : hasTextQuery(q) ? "relevancia" : "alfabetico";
+}
+
+function validOrder(value: string, q: { q: string; ubicacion: string; cerca?: string }): SortOrder {
+  if (value === "alfabetico") return "alfabetico";
+  if (value === "relevancia" && hasTextQuery(q)) return "relevancia";
+  if (value === "distancia" && q.cerca) return "distancia";
+  return defaultOrder(q);
 }
 
 export type RawSearchParams = Record<string, string | string[] | undefined>;
@@ -40,13 +68,14 @@ export function parseDirectoryQuery(raw: RawSearchParams): DirectoryQuery {
   const especialidad = getSpecialty(especialidadValue)?.slug;
   const ciudadValue = slugify(first(raw.ciudad));
   const ciudad = ciudadValue || undefined;
-  const ordenValue = first(raw.orden);
-  const textual = hasTextQuery({ q, ubicacion });
-  const orden: SortOrder =
-    ordenValue === "alfabetico" || !textual ? "alfabetico" : "relevancia";
+  const cerca = parseNear(first(raw.cerca));
+  const orden = validOrder(first(raw.orden), { q, ubicacion, cerca });
   const page = Number.parseInt(first(raw.pagina), 10);
   const pagina = Number.isFinite(page) && page > 0 ? page : 1;
-  return { q, ubicacion, area, especialidad, ciudad, orden, pagina };
+  const query: DirectoryQuery = { q, ubicacion, area, especialidad, ciudad, orden, pagina };
+  if (cerca) query.cerca = cerca;
+  for (const { key } of FEATURE_FILTERS) if (first(raw[key]) === "1") query[key] = true;
+  return query;
 }
 
 /**
@@ -56,20 +85,19 @@ export function parseDirectoryQuery(raw: RawSearchParams): DirectoryQuery {
  */
 export function toSearchString(
   query: DirectoryQuery,
-  changes: Partial<Record<keyof DirectoryQuery, string | number | undefined>> = {},
+  changes: Partial<Record<keyof DirectoryQuery, string | number | boolean | undefined>> = {},
 ): string {
-  const next: Record<string, string | number | undefined> = { ...query, ...changes };
+  const next: Record<string, string | number | boolean | undefined> = { ...query, ...changes };
   if (!("pagina" in changes)) next.pagina = 1;
-  const textual = hasTextQuery({
-    q: String(next.q ?? ""),
-    ubicacion: String(next.ubicacion ?? ""),
-  });
   const params = new URLSearchParams();
-  for (const key of ["q", "ubicacion", "area", "especialidad", "ciudad"] as const) {
+  for (const key of ["q", "ubicacion", "area", "especialidad", "ciudad", "cerca"] as const) {
     const value = next[key];
-    if (value !== undefined && String(value).trim() !== "") params.set(key, String(value));
+    if (value !== undefined && value !== false && String(value).trim() !== "") params.set(key, String(value));
   }
-  if (textual && next.orden === "alfabetico") params.set("orden", "alfabetico");
+  for (const { key } of FEATURE_FILTERS) if (next[key] === true) params.set(key, "1");
+  const shape = { q: String(next.q ?? ""), ubicacion: String(next.ubicacion ?? ""), cerca: next.cerca ? String(next.cerca) : undefined };
+  const orden = validOrder(String(next.orden ?? ""), shape);
+  if (orden !== defaultOrder(shape)) params.set("orden", orden);
   if (Number(next.pagina) > 1) params.set("pagina", String(next.pagina));
   const s = params.toString();
   return s ? `?${s}` : "";
@@ -181,7 +209,9 @@ export interface SearchResult {
   page: number;
   pageCount: number;
   pageSize: number;
-  facets: { areas: FacetOption[]; specialties: FacetOption[]; cities: FacetOption[] };
+  facets: { areas: FacetOption[]; specialties: FacetOption[]; cities: FacetOption[]; features: FacetOption[] };
+  /** Datos por perfil de la página: distancia (con «Cerca de mí») y si está abierto ahora. */
+  details: Record<string, { distanceKm: number | null; openNow: boolean }>;
 }
 
 const collator = new Intl.Collator("es-MX", { sensitivity: "base" });
@@ -190,14 +220,31 @@ export function compareAlphabetical(a: PublicProfessional, b: PublicProfessional
   return collator.compare(a.sortName, b.sortName) || a.id.localeCompare(b.id);
 }
 
-type FilterKey = "area" | "especialidad" | "ciudad";
+type FilterKey = "area" | "especialidad" | "ciudad" | FeatureKey;
+
+function hasFeature(p: PublicProfessional, key: FeatureKey, now: Date): boolean {
+  switch (key) {
+    case "abierto":
+      return isOpenNow(p, now);
+    case "enlinea":
+      return p.modalities?.includes("en-linea") ?? false;
+    case "factura":
+      return p.issuesInvoice === true;
+    case "accesible":
+      return p.locations.some((l) => l.wheelchairAccessible === true);
+  }
+}
 
 function passesFilters(
   entry: IndexedProfessional,
   query: DirectoryQuery,
+  now: Date,
   skip: FilterKey[] = [],
 ): boolean {
   const p = entry.professional;
+  for (const { key } of FEATURE_FILTERS) {
+    if (query[key] && !skip.includes(key) && !hasFeature(p, key, now)) return false;
+  }
   if (query.area && !skip.includes("area") && p.areaId !== query.area) return false;
   if (
     query.especialidad &&
@@ -230,6 +277,7 @@ export function searchProfessionals(
   professionals: readonly PublicProfessional[],
   query: DirectoryQuery,
   pageSize = PAGE_SIZE,
+  { now = new Date() }: { now?: Date } = {},
 ): SearchResult {
   const scored: { entry: IndexedProfessional; score: number }[] = [];
   for (const p of professionals) {
@@ -242,8 +290,20 @@ export function searchProfessionals(
     scored.push({ entry, score: text + loc });
   }
 
-  const matching = scored.filter((s) => passesFilters(s.entry, query));
-  if (query.orden === "relevancia") {
+  const matching = scored.filter((s) => passesFilters(s.entry, query, now));
+  const origin = query.cerca ? nearToCoordinates(query.cerca) : null;
+  const distances = new Map<string, number>();
+  if (origin) {
+    for (const s of matching) {
+      const nearest = nearestLocation(s.entry.professional, origin);
+      if (nearest) distances.set(s.entry.professional.id, nearest.km);
+    }
+  }
+  if (query.orden === "distancia" && origin) {
+    // Los perfiles sin coordenadas van al final.
+    const km = (s: { entry: IndexedProfessional }) => distances.get(s.entry.professional.id) ?? Number.POSITIVE_INFINITY;
+    matching.sort((a, b) => km(a) - km(b) || compareAlphabetical(a.entry.professional, b.entry.professional));
+  } else if (query.orden === "relevancia") {
     matching.sort(
       (a, b) => b.score - a.score || compareAlphabetical(a.entry.professional, b.entry.professional),
     );
@@ -259,14 +319,26 @@ export function searchProfessionals(
     .map((s) => s.entry.professional);
 
   // Facetas: cada una cuenta resultados aplicando los demás filtros.
-  const forAreas = scored.filter((s) => passesFilters(s.entry, query, ["area", "especialidad"]));
+  const forAreas = scored.filter((s) => passesFilters(s.entry, query, now, ["area", "especialidad"]));
   const areaCounts = countBy(forAreas, (s) => [s.entry.professional.areaId]);
-  const forSpecialties = scored.filter((s) => passesFilters(s.entry, query, ["especialidad"]));
+  const forSpecialties = scored.filter((s) => passesFilters(s.entry, query, now, ["especialidad"]));
   const specialtyCounts = countBy(forSpecialties, (s) => s.entry.professional.specialtySlugs);
-  const forCities = scored.filter((s) => passesFilters(s.entry, query, ["ciudad"]));
+  const forCities = scored.filter((s) => passesFilters(s.entry, query, now, ["ciudad"]));
   const cityCounts = countBy(forCities, (s) => s.entry.locations.map((l) => l.citySlug));
   const cityLabels = new Map<string, string>();
   for (const s of scored) for (const l of s.entry.locations) cityLabels.set(l.citySlug, l.location.city);
+
+  const features = FEATURE_FILTERS.map(({ key, label }) => ({
+    value: key,
+    label,
+    count: scored.filter((s) => passesFilters(s.entry, query, now, [key]) && hasFeature(s.entry.professional, key, now)).length,
+  })).filter((f) => f.count > 0 || query[f.value]);
+
+  const details: SearchResult["details"] = {};
+  for (const p of items) {
+    const km = distances.get(p.id);
+    details[p.id] = { distanceKm: km === undefined ? null : Math.round(km * 10) / 10, openNow: isOpenNow(p, now) };
+  }
 
   return {
     items,
@@ -274,7 +346,9 @@ export function searchProfessionals(
     page,
     pageCount,
     pageSize,
+    details,
     facets: {
+      features,
       areas: AREAS.filter((a) => areaCounts.has(a.id)).map((a) => ({
         value: a.id,
         label: a.label,

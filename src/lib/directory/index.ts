@@ -11,7 +11,9 @@ import { compareAlphabetical, searchProfessionals, type DirectoryQuery } from ".
 import type { Area, PublicProfessional, Specialty } from "./types";
 
 export type { DirectoryQuery, SearchResult, FacetOption, SortOrder } from "./search";
-export { parseDirectoryQuery, toSearchString, hasTextQuery, PAGE_SIZE } from "./search";
+export { parseDirectoryQuery, toSearchString, hasTextQuery, PAGE_SIZE, FEATURE_FILTERS, type FeatureKey } from "./search";
+export { describeOpenStatus, openStatus, currentTime } from "./hours";
+export { formatKm, formatNear } from "./geo";
 export * from "./types";
 export { AREAS, getArea, getSpecialty, AREA_COLOR_VAR } from "./catalog";
 

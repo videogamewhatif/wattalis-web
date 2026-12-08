@@ -1,4 +1,7 @@
-import type { PublicLocation, PublicOfficeHours, Weekday } from "@/lib/directory";
+import type { ConsultationMode, PaymentMethod, PublicLocation, PublicOfficeHours, Weekday } from "@/lib/directory";
+
+export const MODALITY_LABELS: Record<ConsultationMode, string> = { presencial: "Presencial", "en-linea": "En línea" };
+export const PAYMENT_LABELS: Record<PaymentMethod, string> = { efectivo: "Efectivo", tarjeta: "Tarjeta", transferencia: "Transferencia" };
 
 const currency = new Intl.NumberFormat("es-MX", {
   style: "currency",
@@ -103,3 +106,14 @@ export function initials(name: string): string {
   const second = parts.length > 2 ? parts[parts.length - 2][0] : (parts[1]?.[0] ?? "");
   return (first + second).toUpperCase();
 }
+
+const listFormat = new Intl.ListFormat("es-MX", { style: "long", type: "conjunction" });
+
+/** «Efectivo, tarjeta y transferencia». */
+export function listText(items: string[]): string {
+  const text = listFormat.format(items.map((i) => i.toLowerCase()));
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Consulta pública del Registro Nacional de Profesionistas (SEP). */
+export const SEP_LICENSE_LOOKUP_URL = "https://www.cedulaprofesional.sep.gob.mx/";

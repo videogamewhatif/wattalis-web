@@ -1,4 +1,5 @@
 import type { PublicLocation, PublicOfficeHours } from "@/lib/directory";
+import { describeOpenStatus, openStatus } from "@/lib/directory/hours";
 import { fullAddress, groupOfficeHours, mapHref, telHref } from "@/lib/format";
 import { DirectionsIcon, MailIcon, PhoneIcon } from "./icons";
 
@@ -12,13 +13,23 @@ export function LocationBlock({
   hours,
   demo,
   headingLevel: Heading = "h3",
+  now,
 }: {
   location: PublicLocation;
   hours: PublicOfficeHours[];
   demo: boolean;
   headingLevel?: "h2" | "h3";
+  /** Momento actual; si se indica, se muestra si la sede está abierta. */
+  now?: Date;
 }) {
   const rows = groupOfficeHours(hours, location.id);
+  const status = now ? openStatus(hours, location.id, now) : null;
+  const statusText = status ? describeOpenStatus(status) : null;
+  const access = [
+    location.wheelchairAccessible === true && "Acceso para silla de ruedas",
+    location.wheelchairAccessible === false && "Sin acceso para silla de ruedas",
+    location.parking === true && "Estacionamiento",
+  ].filter((x): x is string => Boolean(x));
   const hasContact = Boolean(location.phone || location.email);
   const canMap = Boolean(location.street);
 
@@ -31,7 +42,22 @@ export function LocationBlock({
           {demo && location.street && <span className="muted"> (dirección ficticia)</span>}
         </address>
         {location.reference && <p className="reference">{location.reference}</p>}
+        {access.length > 0 && (
+          <ul className="location-access" aria-label="Accesibilidad y llegada">
+            {access.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        )}
       </div>
+
+      {status && statusText && (
+        <p className={`open-status${status.open ? " is-open" : ""}`}>
+          <span className="open-dot" aria-hidden="true" />
+          <strong>{statusText.label}</strong>
+          {statusText.detail && <span>{statusText.detail}</span>}
+        </p>
+      )}
 
       {rows.length > 0 && (
         <div className="hours">

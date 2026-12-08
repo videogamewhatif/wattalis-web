@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { InfoIcon } from "@/components/icons";
+import { requestInfoHref } from "@/lib/leads/fields";
 import { pageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { telHref } from "@/lib/format";
@@ -44,15 +45,20 @@ export default function ContactPage() {
           </p>
         )}
 
-        {sales.length > 0 && (
-          <section className="stack" aria-labelledby="ventas-title">
-            <h2 id="ventas-title" style={{ fontSize: "1.375rem" }}>
-              Clínicas y consultorios
-            </h2>
-            <p className="muted">Para conocer el software de gestión de Wattalis.</p>
-            <ContactList items={sales} />
-          </section>
-        )}
+        <section className="stack" aria-labelledby="ventas-title">
+          <h2 id="ventas-title" style={{ fontSize: "1.375rem" }}>
+            Clínicas y consultorios
+          </h2>
+          <p className="muted">
+            Para publicar tu perfil en el directorio, conocer el software de gestión o contratar un plan.
+          </p>
+          <div className="cta-row">
+            <Link className="btn btn-primary" href={requestInfoHref({ interes: "software", origen: "contacto" })}>
+              Solicitar información
+            </Link>
+          </div>
+          {sales.length > 0 && <ContactList items={sales} />}
+        </section>
 
         {general.length > 0 && (
           <section className="stack" aria-labelledby="general-title">

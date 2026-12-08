@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useMemo, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { formatNear } from "@/lib/directory/geo";
 import { normalizeText } from "@/lib/directory/normalize";
 import { PinIcon, SearchIcon } from "./icons";
 
@@ -22,6 +23,7 @@ interface SearchFormProps {
 }
 
 const MAX_SUGGESTIONS = 6;
+const noopSubscribe = () => () => {};
 
 /**
  * Buscador de dos campos. Funciona sin JavaScript como formulario GET;
@@ -38,20 +40,49 @@ export function SearchForm({
   const router = useRouter();
   const [q, setQ] = useState(initialQ);
   const [ubicacion, setUbicacion] = useState(initialUbicacion);
+  const [locating, setLocating] = useState<"idle" | "locating" | "error">("idle");
+  const [locateError, setLocateError] = useState("");
+  const canLocate = useSyncExternalStore(noopSubscribe, () => "geolocation" in navigator, () => false);
   const id = useId();
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function go(extra: Record<string, string> = {}) {
     const params = new URLSearchParams();
     const qValue = q.trim();
     const uValue = ubicacion.trim();
     if (qValue) params.set("q", qValue);
-    if (uValue) params.set("ubicacion", uValue);
+    const near = extra.cerca ?? (uValue ? undefined : preserve.cerca);
+    if (uValue && !extra.cerca) params.set("ubicacion", uValue);
     for (const [key, value] of Object.entries(preserve)) {
-      if (value) params.set(key, value);
+      // Escribir una ubicación reemplaza «Cerca de mí», y viceversa.
+      if (value && key !== "cerca" && !(near && key === "orden")) params.set(key, value);
     }
+    if (near) params.set("cerca", near);
     const qs = params.toString();
     router.push(`/especialistas${qs ? `?${qs}` : ""}`);
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    go();
+  }
+
+  function nearMe() {
+    setLocating("locating");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating("idle");
+        go({ cerca: formatNear({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }) });
+      },
+      (err) => {
+        setLocating("error");
+        setLocateError(
+          err.code === err.PERMISSION_DENIED
+            ? "No diste permiso para usar tu ubicación. Escribe tu ciudad o colonia."
+            : "No pudimos obtener tu ubicación. Escribe tu ciudad o colonia.",
+        );
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
+    );
   }
 
   return (
@@ -91,6 +122,19 @@ export function SearchForm({
           {compact ? "Buscar" : "Buscar especialistas"}
         </button>
       </div>
+      {canLocate && (
+        <div className="search-near">
+          <button type="button" className="search-near-btn" onClick={nearMe} disabled={locating === "locating"}>
+            <PinIcon />
+            {locating === "locating" ? "Buscando tu ubicación…" : "Buscar cerca de mí"}
+          </button>
+          {locating === "error" && (
+            <p className="search-near-error" role="status">
+              {locateError}
+            </p>
+          )}
+        </div>
+      )}
     </form>
   );
 }

@@ -8,7 +8,8 @@ import type { PublicOfficeHours, PublicProfessional, Weekday } from "../types";
  * «Av. Demostración»), los teléfonos usan el bloque 0000 y los correos el
  * dominio reservado `.example`. Todos los perfiles llevan `isDemo: true`, lo
  * que desactiva enlaces de llamada, correo y mapa, y excluye los perfiles de
- * indexación y del sitemap.
+ * indexación y del sitemap. Las coordenadas son el centro aproximado de cada
+ * colonia, no de un domicilio, y solo sirven para ordenar por cercanía.
  */
 
 /** Atajo para declarar el mismo horario en varios días. */
@@ -35,6 +36,9 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     professionalTitle: "Psicóloga",
     areaId: "psicologia",
     specialtySlugs: ["psicologia-clinica", "terapia-de-pareja"],
+    modalities: ["presencial", "en-linea"],
+    paymentMethods: ["efectivo", "tarjeta", "transferencia"],
+    issuesInvoice: true,
     summary: "Acompañamiento psicológico para personas adultas y parejas.",
     bio: "Trabaja con personas adultas que atraviesan cambios laborales, duelos o periodos de estrés, y con parejas que buscan mejorar su comunicación. Atiende en dos sedes de la Ciudad de México con modalidades y costos distintos.",
     experience: [
@@ -57,6 +61,14 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     locations: [
       {
         id: "demo-001-roma",
+        latitude: 19.4195,
+        longitude: -99.1617,
+        wheelchairAccessible: true,
+        parking: false,
+        photos: [
+          { src: "/ilustraciones/consultorios/recepcion.svg", alt: "Recepción con mostrador y área de registro", caption: "Recepción", width: 960, height: 720, illustrative: true },
+          { src: "/ilustraciones/consultorio.svg", alt: "Consultorio con escritorio, sillas y ventana", caption: "Consultorio", width: 960, height: 760, illustrative: true },
+        ],
         name: "Consultorio Roma",
         street: "Calle Ejemplo 101, interior 3",
         neighborhood: "Roma Norte",
@@ -70,6 +82,13 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
       },
       {
         id: "demo-001-coyoacan",
+        latitude: 19.3505,
+        longitude: -99.1588,
+        wheelchairAccessible: false,
+        parking: true,
+        photos: [
+          { src: "/ilustraciones/consultorios/sala-espera.svg", alt: "Sala de espera con sillas y mesa de revistas", caption: "Sala de espera", width: 960, height: 720, illustrative: true },
+        ],
         name: "Espacio Coyoacán",
         street: "Av. Demostración 230",
         neighborhood: "Del Carmen",
@@ -128,6 +147,10 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     professionalTitle: "Médico cirujano",
     areaId: "atencion-medica",
     specialtySlugs: ["medicina-general"],
+    modalities: ["presencial"],
+    paymentMethods: ["efectivo", "tarjeta"],
+    issuesInvoice: true,
+    insurers: ["Seguros Ejemplo", "Aseguradora Demostración"],
     summary: "Consulta de medicina general para personas adultas.",
     bio: "Atiende consultas de primer contacto, revisiones periódicas y seguimiento de padecimientos frecuentes. Cuando se necesita, orienta sobre la especialidad adecuada.",
     education: ["Licenciatura en Médico Cirujano (institución ficticia de ejemplo)."],
@@ -136,6 +159,15 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     locations: [
       {
         id: "demo-002-delvalle",
+        latitude: 19.385,
+        longitude: -99.165,
+        wheelchairAccessible: true,
+        parking: true,
+        photos: [
+          { src: "/ilustraciones/consultorio.svg", alt: "Consultorio con escritorio, sillas y ventana", caption: "Consultorio", width: 960, height: 760, illustrative: true },
+          { src: "/ilustraciones/consultorios/recepcion.svg", alt: "Recepción con mostrador y área de registro", caption: "Recepción", width: 960, height: 720, illustrative: true },
+          { src: "/ilustraciones/consultorios/sala-espera.svg", alt: "Sala de espera con sillas y mesa de revistas", caption: "Sala de espera", width: 960, height: 720, illustrative: true },
+        ],
         name: "Consultorio Del Valle",
         street: "Calle Muestra 45, consultorio 204",
         neighborhood: "Del Valle Centro",
@@ -179,6 +211,10 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     professionalTitle: "Cirujana dentista",
     areaId: "odontologia",
     specialtySlugs: ["odontopediatria", "odontologia-general"],
+    modalities: ["presencial"],
+    paymentMethods: ["efectivo", "tarjeta"],
+    issuesInvoice: true,
+    insurers: ["Protección Médica Ficticia"],
     summary: "Odontología para niñas, niños y sus familias.",
     bio: "Atiende la salud bucal infantil con consultas tranquilas y explicaciones claras para madres, padres y personas cuidadoras.",
     education: [
@@ -196,6 +232,14 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     locations: [
       {
         id: "demo-003-coyoacan",
+        latitude: 19.3467,
+        longitude: -99.1617,
+        wheelchairAccessible: true,
+        parking: false,
+        photos: [
+          { src: "/ilustraciones/consultorios/consultorio-dental.svg", alt: "Consultorio dental con sillón y lámpara", caption: "Área de atención dental", width: 960, height: 720, illustrative: true },
+          { src: "/ilustraciones/consultorios/sala-espera.svg", alt: "Sala de espera con sillas y mesa de revistas", caption: "Sala de espera", width: 960, height: 720, illustrative: true },
+        ],
         name: "Clínica Dental Sonrisas (ficticia)",
         street: "Privada Ficticia 12",
         neighborhood: "Villa Coyoacán",
@@ -245,12 +289,19 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     professionalTitle: "Licenciada en Optometría",
     areaId: "optica",
     specialtySlugs: ["optometria"],
+    modalities: ["presencial"],
+    paymentMethods: ["efectivo", "tarjeta", "transferencia"],
+    issuesInvoice: false,
     summary: "Exámenes de la vista y graduación de lentes.",
     bio: "Realiza exámenes visuales para personas de todas las edades y orienta en la elección de lentes graduados.",
     languages: ["Español", "Lengua de señas mexicana (básico)"],
     locations: [
       {
         id: "demo-004-centro",
+        latitude: 19.4326,
+        longitude: -99.1332,
+        wheelchairAccessible: false,
+        parking: false,
         name: "Óptica Ejemplo Centro",
         street: "Calle Modelo 77, local B",
         neighborhood: "Centro",
@@ -290,6 +341,9 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     professionalTitle: "Nutrióloga",
     areaId: "nutricion",
     specialtySlugs: ["nutricion-deportiva", "nutricion-clinica"],
+    modalities: ["presencial", "en-linea"],
+    paymentMethods: ["tarjeta", "transferencia"],
+    issuesInvoice: true,
     summary: "Planes de alimentación para personas que entrenan.",
     bio: "Diseña planes de alimentación para corredores, nadadores y personas que inician actividad física, con seguimiento mensual.",
     education: ["Licenciatura en Nutrición (institución ficticia de ejemplo)."],
@@ -298,6 +352,10 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     locations: [
       {
         id: "demo-005-narvarte",
+        latitude: 19.396,
+        longitude: -99.156,
+        wheelchairAccessible: true,
+        parking: true,
         name: "Consultorio Narvarte",
         street: "Andador Prueba 8",
         neighborhood: "Narvarte Poniente",
@@ -342,6 +400,10 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     professionalTitle: "Médico pediatra",
     areaId: "atencion-medica",
     specialtySlugs: ["pediatria"],
+    modalities: ["presencial"],
+    paymentMethods: ["efectivo", "tarjeta"],
+    issuesInvoice: true,
+    insurers: ["Seguros Ejemplo", "Protección Médica Ficticia"],
     summary: "Consulta pediátrica y control de niño sano.",
     bio: "Acompaña el crecimiento de bebés, niñas y niños desde el nacimiento hasta la adolescencia, con atención a la orientación de las familias.",
     experience: ["Consulta privada desde 2012."],
@@ -354,6 +416,10 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     locations: [
       {
         id: "demo-006-zapopan",
+        latitude: 20.709,
+        longitude: -103.414,
+        wheelchairAccessible: true,
+        parking: true,
         name: "Torre Médica Ejemplo, consultorio 512",
         street: "Av. Demostración 1500",
         neighborhood: "Puerta de Hierro",
@@ -397,6 +463,9 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     professionalTitle: "Psicóloga",
     areaId: "psicologia",
     specialtySlugs: ["psicologia-infantil"],
+    modalities: ["presencial", "en-linea"],
+    paymentMethods: ["efectivo", "transferencia"],
+    issuesInvoice: false,
     summary: "Acompañamiento psicológico a niñas, niños y sus familias.",
     bio: "Trabaja con niñas y niños en temas de emociones, aprendizaje y convivencia, e incluye a madres, padres y personas cuidadoras en el proceso.",
     education: ["Licenciatura en Psicología (institución ficticia de ejemplo)."],
@@ -411,6 +480,10 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     locations: [
       {
         id: "demo-007-americana",
+        latitude: 20.674,
+        longitude: -103.37,
+        wheelchairAccessible: false,
+        parking: true,
         name: "Consultorio Americana",
         street: "Calle Ejemplo 340",
         neighborhood: "Americana",
@@ -453,6 +526,9 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     professionalTitle: "Cirujano dentista",
     areaId: "odontologia",
     specialtySlugs: ["ortodoncia"],
+    modalities: ["presencial"],
+    paymentMethods: ["efectivo", "tarjeta"],
+    issuesInvoice: true,
     summary: "Ortodoncia con brackets y alineadores.",
     bio: "Atiende tratamientos de ortodoncia para adolescentes y personas adultas.",
     education: [
@@ -463,6 +539,14 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     locations: [
       {
         id: "demo-008-providencia",
+        latitude: 20.696,
+        longitude: -103.385,
+        wheelchairAccessible: true,
+        parking: false,
+        photos: [
+          { src: "/ilustraciones/consultorios/consultorio-dental.svg", alt: "Consultorio dental con sillón y lámpara", caption: "Área de atención dental", width: 960, height: 720, illustrative: true },
+          { src: "/ilustraciones/consultorios/recepcion.svg", alt: "Recepción con mostrador y área de registro", caption: "Recepción", width: 960, height: 720, illustrative: true },
+        ],
         name: "Ortodoncia Ejemplo",
         street: "Av. Demostración 2210",
         neighborhood: "Providencia",
@@ -503,6 +587,8 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     professionalTitle: "Nutrióloga",
     areaId: "nutricion",
     specialtySlugs: ["nutricion-clinica"],
+    modalities: ["en-linea", "presencial"],
+    paymentMethods: ["transferencia"],
     summary: "Nutrición para acompañar condiciones como diabetes o hipertensión.",
     bio: "Elabora planes de alimentación adaptados a la rutina y el presupuesto de cada persona, en coordinación con su médico tratante cuando es necesario.",
     education: ["Licenciatura en Nutrición (institución ficticia de ejemplo)."],
@@ -510,6 +596,10 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     locations: [
       {
         id: "demo-009-zapopan",
+        latitude: 20.65,
+        longitude: -103.403,
+        wheelchairAccessible: true,
+        parking: true,
         name: "Consultorio Ciudad del Sol",
         street: "Calle Muestra 615",
         neighborhood: "Ciudad del Sol",
@@ -552,6 +642,10 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     professionalTitle: "Médico dermatólogo",
     areaId: "atencion-medica",
     specialtySlugs: ["dermatologia"],
+    modalities: ["presencial"],
+    paymentMethods: ["tarjeta", "efectivo"],
+    issuesInvoice: true,
+    insurers: ["Aseguradora Demostración"],
     summary: "Consulta dermatológica para piel, cabello y uñas.",
     bio: "Atiende acné, dermatitis, revisión de lunares y otras condiciones frecuentes de la piel.",
     education: [
@@ -563,6 +657,10 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     locations: [
       {
         id: "demo-010-sanpedro",
+        latitude: 25.653,
+        longitude: -100.357,
+        wheelchairAccessible: true,
+        parking: true,
         name: "Centro Médico Ejemplo, piso 3",
         street: "Av. Demostración 400",
         neighborhood: "Del Valle",
@@ -605,6 +703,9 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     professionalTitle: "Psicóloga",
     areaId: "psicologia",
     specialtySlugs: ["psicologia-clinica"],
+    modalities: ["presencial", "en-linea"],
+    paymentMethods: ["transferencia", "efectivo"],
+    issuesInvoice: true,
     summary: "Psicoterapia para ansiedad y estrés en personas adultas.",
     bio: "Acompaña a personas adultas en procesos relacionados con ansiedad, estrés laboral y cambios de etapa.",
     education: ["Licenciatura en Psicología (institución ficticia de ejemplo)."],
@@ -612,6 +713,10 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     locations: [
       {
         id: "demo-011-obispado",
+        latitude: 25.675,
+        longitude: -100.348,
+        wheelchairAccessible: false,
+        parking: true,
         name: "Consultorio Obispado",
         street: "Calle Modelo 920",
         neighborhood: "Obispado",
@@ -645,12 +750,19 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     professionalTitle: "Optometrista",
     areaId: "optica",
     specialtySlugs: ["lentes-de-contacto", "optometria"],
+    modalities: ["presencial"],
+    paymentMethods: ["efectivo", "tarjeta"],
+    issuesInvoice: true,
     summary: "Adaptación de lentes de contacto y examen visual.",
     bio: "Atiende la adaptación de lentes de contacto blandos y rígidos, además de exámenes de la vista.",
     languages: ["Español"],
     locations: [
       {
         id: "demo-012-centro",
+        latitude: 25.67,
+        longitude: -100.31,
+        wheelchairAccessible: true,
+        parking: false,
         name: "Óptica Ejemplo Monterrey",
         street: "Calle Ejemplo 58",
         neighborhood: "Centro",
@@ -696,6 +808,8 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     locations: [
       {
         id: "demo-013-cumbres",
+        latitude: 25.735,
+        longitude: -100.403,
         name: "Consultorio dental Cumbres",
         municipality: "Monterrey",
         city: "Monterrey",
@@ -728,6 +842,8 @@ export const DEMO_PROFESSIONALS: PublicProfessional[] = [
     locations: [
       {
         id: "demo-014-condesa",
+        latitude: 19.412,
+        longitude: -99.174,
         name: "Consultorio Condesa",
         street: "Calle Ejemplo 9",
         neighborhood: "Condesa",

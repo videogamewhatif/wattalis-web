@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" width="960" height="720" role="img" aria-labelledby="t d">
+  <title id="t">Ilustración de una sala de espera</title>
+  <desc id="d">Sala de espera con hilera de sillas, mesa con revistas, ventana grande y reloj.</desc>
+  <defs>
+    <clipPath id="c"><rect width="960" height="720" rx="28"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3eaea"/><stop offset="1" stop-color="#edf6f6"/></linearGradient>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="960" height="720" fill="#f3ece1"/>
+    <rect y="500" width="960" height="220" fill="#ddd1bf"/>
+    <rect y="496" width="960" height="8" fill="#cbbfac"/>
+    <!-- Ventana -->
+    <rect x="80" y="90" width="420" height="290" rx="12" fill="#fbfaf7"/>
+    <rect x="96" y="106" width="388" height="258" rx="6" fill="url(#sky)"/>
+    <path d="M96 300c70-50 140-60 210-30s120 10 178-20v114H96z" fill="#a9d4d5"/>
+    <rect x="284" y="106" width="12" height="258" fill="#fbfaf7"/>
+    <!-- Reloj -->
+    <circle cx="720" cy="170" r="54" fill="#fbfaf7" stroke="#175359" stroke-width="8"/>
+    <path d="M720 170v-32M720 170l22 14" stroke="#1b2528" stroke-width="6" stroke-linecap="round"/>
+    <!-- Sillas -->
+    <g fill="#2a7a80">
+      <rect x="90" y="400" width="120" height="70" rx="14"/>
+      <rect x="230" y="400" width="120" height="70" rx="14"/>
+      <rect x="370" y="400" width="120" height="70" rx="14"/>
+    </g>
+    <g fill="#46959a">
+      <rect x="90" y="460" width="120" height="34" rx="10"/>
+      <rect x="230" y="460" width="120" height="34" rx="10"/>
+      <rect x="370" y="460" width="120" height="34" rx="10"/>
+    </g>
+    <rect x="80" y="494" width="420" height="10" rx="5" fill="#3d4a4e"/>
+    <rect x="100" y="504" width="10" height="60" fill="#3d4a4e"/>
+    <rect x="470" y="504" width="10" height="60" fill="#3d4a4e"/>
+    <!-- Mesa -->
+    <rect x="590" y="470" width="220" height="16" rx="8" fill="#a67c52"/>
+    <rect x="610" y="486" width="12" height="90" fill="#8a6440"/>
+    <rect x="778" y="486" width="12" height="90" fill="#8a6440"/>
+    <rect x="620" y="450" width="90" height="20" rx="3" fill="#dc2626" opacity=".8"/>
+    <rect x="640" y="436" width="80" height="16" rx="3" fill="#0284c7" opacity=".8"/>
+    <!-- Planta -->
+    <rect x="850" y="430" width="60" height="70" rx="10" fill="#c2410c"/>
+    <path d="M880 430c-30-40-40-80-16-110 16 30 20 70 16 110zm0 0c24-40 50-56 76-50-14 26-40 42-76 50z" fill="#16a34a"/>
+  </g>
+</svg>

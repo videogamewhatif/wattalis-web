@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSpecialty, type PublicProfessional } from "@/lib/directory";
+import { formatKm, getSpecialty, type PublicProfessional } from "@/lib/directory";
 import { formatMXN, shortPlace } from "@/lib/format";
 import { AreaTag, DemoTag } from "./AreaTag";
 import { Avatar } from "./Avatar";
@@ -9,9 +9,15 @@ import { ArrowRightIcon, PinIcon } from "./icons";
 export function ResultItem({
   professional,
   returnTo,
+  distanceKm = null,
+  openNow = false,
 }: {
   professional: PublicProfessional;
   returnTo: string;
+  /** Distancia a la sede más cercana (búsqueda «Cerca de mí»). */
+  distanceKm?: number | null;
+  /** Alguna sede está en horario de atención. */
+  openNow?: boolean;
 }) {
   const href = `/especialistas/${professional.slug}${
     returnTo ? `?volver=${encodeURIComponent(returnTo)}` : ""
@@ -40,6 +46,8 @@ export function ResultItem({
             <div className="profile-tags">
               <AreaTag areaId={professional.areaId} />
               {professional.isDemo && <DemoTag />}
+              {openNow && <span className="tag tag-open">Abierto ahora</span>}
+              {distanceKm !== null && <span className="tag tag-distance">{formatKm(distanceKm)}</span>}
             </div>
             <p className="result-place">
               <PinIcon />

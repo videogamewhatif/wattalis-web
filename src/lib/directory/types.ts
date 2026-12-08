@@ -71,6 +71,21 @@ export interface PublicLocation {
   phone?: string;
   /** Correo público autorizado por el consultorio. */
   email?: string;
+  /**
+   * Coordenadas de la sede (grados decimales, WGS 84). Solo se usan para
+   * ordenar por cercanía; no se muestran ni se envían al navegador.
+   */
+  latitude?: number;
+  longitude?: number;
+  /** Acceso para personas en silla de ruedas. undefined = no publicado. */
+  wheelchairAccessible?: boolean;
+  /** Estacionamiento propio o convenido. undefined = no publicado. */
+  parking?: boolean;
+  /**
+   * Fotos del consultorio (instalaciones), en el orden en que se muestran.
+   * Las sube la clínica en la aplicación de gestión. No deben mostrar pacientes.
+   */
+  photos?: PublicGalleryPhoto[];
 }
 
 export interface PublicService {
@@ -91,6 +106,16 @@ export interface PublicPhoto {
   height: number;
   /** Indica que la imagen es ilustrativa y no un retrato real. */
   illustrative: boolean;
+}
+
+/** Modalidad de consulta. «en-linea» es informativo: el sitio no ofrece teleconsulta. */
+export type ConsultationMode = "presencial" | "en-linea";
+export type PaymentMethod = "efectivo" | "tarjeta" | "transferencia";
+
+/** Foto de las instalaciones de una sede. */
+export interface PublicGalleryPhoto extends PublicPhoto {
+  /** Pie de foto breve, por ejemplo «Sala de espera». */
+  caption?: string;
 }
 
 export type PublicationStatus = "published" | "draft" | "withdrawn";
@@ -123,6 +148,14 @@ export interface PublicProfessional {
   /** Cédula profesional publicada voluntariamente. No activa distintivos. */
   licenseNumber?: string;
   photo?: PublicPhoto;
+  /** Modalidades de consulta que ofrece. */
+  modalities?: ConsultationMode[];
+  /** Formas de pago que acepta el consultorio. */
+  paymentMethods?: PaymentMethod[];
+  /** Emite factura (CFDI). undefined = no publicado. */
+  issuesInvoice?: boolean;
+  /** Aseguradoras con las que trabaja, tal como las publica el consultorio. */
+  insurers?: string[];
   locations: PublicLocation[];
   services: PublicService[];
   officeHours: PublicOfficeHours[];
